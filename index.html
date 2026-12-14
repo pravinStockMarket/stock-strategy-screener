@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live 19-Sheet NSE/BSE Stock Cockpit & Strategy Router</title>
+  <title>LIVE 19-Sheet NSE/BSE Stock Cockpit & Strategy Router (v3)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { background-color: #0b1120; color: #f1f5f9; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-    .glass-card { background: rgba(30, 41, 59, 0.76); border: 1px solid rgba(148, 163, 184, 0.16); backdrop-filter: blur(10px); }
+    .glass-card { background: rgba(30, 41, 59, 0.78); border: 1px solid rgba(148, 163, 184, 0.16); backdrop-filter: blur(10px); }
     .tab-btn { transition: all 0.18s ease; }
     .tab-btn:hover { background: rgba(51, 65, 85, 0.65); }
-    .tab-active { background: linear-gradient(90deg, rgba(37, 99, 235, 0.38), rgba(30, 41, 59, 0.92)); border-left: 4px solid #3b82f6; color: #ffffff; }
+    .tab-active { background: linear-gradient(90deg, rgba(37, 99, 235, 0.42), rgba(30, 41, 59, 0.94)); border-left: 4px solid #3b82f6; color: #ffffff; }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .live-dot { animation: pulseDot 1.5s infinite; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
@@ -23,32 +25,34 @@
     <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-2.5">
-          <span id="liveBadge" class="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">● LIVE MARKET COCKPIT</span>
+          <span id="liveBadge" class="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span> LIVE AUTO-SYNC (30s)
+          </span>
           <h1 class="text-xl md:text-2xl font-extrabold tracking-tight text-white">19-Sheet Stock Research &amp; Strategy Router</h1>
         </div>
-        <p id="feedTimestamp" class="text-xs text-slate-400 mt-0.5">Fetching live NSE/BSE prices, buyer vs. seller volume pressure, news &amp; 174 indicator rules...</p>
+        <p id="feedTimestamp" class="text-xs text-slate-400 mt-0.5">Connecting to live NSE/BSE market feed...</p>
       </div>
 
       <!-- Stock & Risk Controls -->
       <div class="flex flex-wrap items-center gap-2.5">
         <div>
-          <label class="block text-[10px] uppercase tracking-wider text-slate-400">Stock Ticker</label>
+          <label class="block text-[10px] uppercase tracking-wider text-slate-400">Search Any NSE/BSE Stock</label>
           <div class="flex gap-1">
-            <input id="tickerInput" type="text" value="NSE:BEL" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm font-bold text-white w-32 focus:outline-none focus:border-blue-500" />
-            <button onclick="loadStockByTicker(document.getElementById('tickerInput').value)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white">Fetch Live</button>
+            <input id="tickerInput" type="text" value="NSE:BEL" placeholder="e.g. TCS, INFY, ZOMATO" onkeydown="if(event.key==='Enter') loadStockByTicker(this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm font-bold text-white w-36 focus:outline-none focus:border-blue-500" />
+            <button id="fetchBtn" onclick="loadStockByTicker(document.getElementById('tickerInput').value)" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/20">Fetch Live</button>
           </div>
         </div>
         <div>
           <label class="block text-[10px] uppercase tracking-wider text-slate-400">Live CMP (₹)</label>
-          <input id="cmpInput" type="number" value="310" oninput="recalculateAll()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-white w-24 focus:outline-none focus:border-blue-500" />
+          <input id="cmpInput" type="number" value="310" step="0.05" oninput="recalculateAll()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-emerald-300 w-24 focus:outline-none focus:border-blue-500" />
         </div>
         <div>
           <label class="block text-[10px] uppercase tracking-wider text-slate-400">Stop Loss (₹)</label>
-          <input id="slInput" type="number" value="285" oninput="recalculateAll()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-rose-300 w-24 focus:outline-none focus:border-blue-500" />
+          <input id="slInput" type="number" value="285" step="0.05" oninput="recalculateAll()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-rose-300 w-24 focus:outline-none focus:border-blue-500" />
         </div>
         <div>
           <label class="block text-[10px] uppercase tracking-wider text-slate-400">Target (₹)</label>
-          <input id="tgtInput" type="number" value="395" oninput="recalculateAll()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-emerald-300 w-24 focus:outline-none focus:border-blue-500" />
+          <input id="tgtInput" type="number" value="395" step="0.05" oninput="recalculateAll()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-cyan-300 w-24 focus:outline-none focus:border-blue-500" />
         </div>
         <div>
           <label class="block text-[10px] uppercase tracking-wider text-slate-400">Capital (₹)</label>
@@ -63,21 +67,21 @@
     <!-- LIVE BUYING VS SELLING PRESSURE BAR -->
     <div class="glass-card rounded-xl p-3.5">
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold mb-1.5">
-        <span id="buyPressureLabel" class="text-emerald-400">🟢 LIVE BUYING PRESSURE: 64.0% (Accumulation)</span>
-        <span id="livePriceSummary" class="text-slate-200">NSE:BEL • CMP: ₹310.00 (+1.85%) • 52W Range: ₹215 – ₹340</span>
-        <span id="sellPressureLabel" class="text-rose-400">🔴 LIVE SELLING PRESSURE: 36.0%</span>
+        <span id="buyPressureLabel" class="text-emerald-400">🟢 LIVE BUYING PRESSURE: --%</span>
+        <span id="livePriceSummary" class="text-slate-200">Loading live NSE price &amp; intraday range...</span>
+        <span id="sellPressureLabel" class="text-rose-400">🔴 LIVE SELLING PRESSURE: --%</span>
       </div>
       <div class="w-full h-3 bg-rose-950 rounded-full overflow-hidden flex border border-slate-800">
-        <div id="buyPressureBar" class="bg-emerald-500 h-full transition-all duration-500" style="width: 64%"></div>
-        <div id="sellPressureBar" class="bg-rose-500 h-full transition-all duration-500" style="width: 36%"></div>
+        <div id="buyPressureBar" class="bg-emerald-500 h-full transition-all duration-500" style="width: 50%"></div>
+        <div id="sellPressureBar" class="bg-rose-500 h-full transition-all duration-500" style="width: 50%"></div>
       </div>
     </div>
 
-    <!-- TOP 4 DOMINANT INDICATORS FOR SELECTED STOCK -->
+    <!-- TOP 4 DOMINANT INDICATORS FOR SELECTED STOCK (COMPUTED LIVE FROM CANDLES) -->
     <div>
       <div class="flex items-center justify-between mb-2">
-        <h2 id="top4Header" class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">⭐ Top 4 Dominant Indicators for NSE:BEL (Visible Directly on Dashboard)</h2>
-        <span class="text-[11px] text-slate-400">Key Trend, Momentum, Valuation &amp; Smart-Money Signals</span>
+        <h2 id="top4Header" class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">⭐ Top 4 Dominant Live Indicators</h2>
+        <span id="autoScoredBadge" class="text-[11px] text-emerald-400 font-semibold">Auto-evaluating live technicals &amp; volume...</span>
       </div>
       <div id="top4Cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
     </div>
@@ -145,10 +149,10 @@
       <div class="lg:col-span-8 glass-card rounded-2xl p-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <h2 class="text-sm font-extrabold text-white">🧭 10 Curated NSE Stocks Radar (Click Any Stock to Load Full 19-Tab Analysis)</h2>
-            <p class="text-[11px] text-slate-400">High-conviction stocks across Defense, Banking, IT, Energy, Auto EV, Infra &amp; Pharma with live prices &amp; best strategy fit.</p>
+            <h2 class="text-sm font-extrabold text-white">🧭 10 Curated NSE Stocks Radar (Live Synced Prices — Click Any Stock to Analyze)</h2>
+            <p class="text-[11px] text-slate-400">Auto-refreshes every 30 seconds. Click <b>Analyze</b> on any row or type any NSE symbol in the search box above.</p>
           </div>
-          <button onclick="refreshAll10Stocks()" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700">↻ Sync Live Prices</button>
+          <button onclick="refreshAll10Stocks()" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700">↻ Sync All 10 Now</button>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
@@ -171,10 +175,10 @@
       <!-- LIVE NEWS & CATALYSTS PANEL -->
       <div class="lg:col-span-4 glass-card rounded-2xl p-4 flex flex-col">
         <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-800">
-          <h2 id="newsHeader" class="text-sm font-extrabold text-white">📰 Live News &amp; Catalysts (NSE:BEL)</h2>
-          <span class="text-[10px] px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold">Real-Time Feed</span>
+          <h2 id="newsHeader" class="text-sm font-extrabold text-white">📰 Live News &amp; Catalysts</h2>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold">Live Feed</span>
         </div>
-        <div id="newsContainer" class="space-y-2.5 overflow-y-auto flex-1 text-xs pr-1"></div>
+        <div id="newsContainer" class="space-y-2.5 overflow-y-auto flex-1 text-xs pr-1 max-h-[340px]"></div>
       </div>
     </div>
 
@@ -200,7 +204,7 @@
             <span id="activeTabBadge" class="px-2.5 py-0.5 text-xs font-bold rounded bg-blue-600/30 text-blue-300 border border-blue-500/30">Tab 1 of 19</span>
             <h2 id="activeTabTitle" class="text-lg font-extrabold text-white">Tab Title</h2>
           </div>
-          <p id="activeTabDesc" class="text-xs text-slate-400 mt-1">Evaluate each indicator below by clicking +1 BUY, 0, or -1 SELL.</p>
+          <p id="activeTabDesc" class="text-xs text-slate-400 mt-1">Auto-scored indicators are highlighted; click +1 BUY, 0, or -1 SELL to override any rule.</p>
         </div>
         <div class="flex items-center gap-2">
           <input id="searchBox" type="text" placeholder="Filter indicators..." oninput="renderActiveTab()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white w-44 focus:outline-none focus:border-blue-500" />
@@ -263,252 +267,356 @@
     const RULES = [...STOCK_TAB_META, ...ALL_RULES];
     const TABS = [...new Set(RULES.map(r => r.Source_Sheet))];
 
-    // 10 Curated NSE Stocks with realistic baseline & live Yahoo Finance sync support
     const CURATED_10 = [
-      {
-        ticker: "NSE:BEL", yf: "BEL.NS", name: "Bharat Electronics", sector: "Defense Electronics",
-        cmp: 310.0, chg: 1.85, low52: 215.0, high52: 340.0, sl: 285.0, tgt: 395.0,
-        buyPct: 68, sellPct: 32, bestFit: "Long-Term (1–5Y)", preset: "longterm",
-        top4: [
-          { title: "Order Book-to-Bill Ratio", val: "3.4x Revenue", status: "BULLISH • Multi-year defense visibility", color: "emerald" },
-          { title: "ROCE & Debt-to-Equity", val: "36.4% | D/E: 0.00", status: "BULLISH • Zero-debt cash compounder", color: "emerald" },
-          { title: "Trend Structure (200-SMA)", val: "Above 50 & 200-SMA", status: "BULLISH • Strong institutional OBV", color: "blue" },
-          { title: "Valuation (P/E vs Growth)", val: "P/E: 48.1x", status: "WATCH • Premium multiple, buy dips", color: "amber" }
-        ],
-        news: [
-          { title: "BEL secures ₹1,850 Cr defense electronics & radar subsystem orders", source: "NSE Corporate Filings", time: "Today" },
-          { title: "Union Budget Defense CapEx allocation rises >15% YoY boosting PSU order books", source: "Ministry of Defence / Budget", time: "Recent" },
-          { title: "Institutional FII/DII holding steady at 39.5% with 0% promoter pledge", source: "NSE Shareholding", time: "Quarterly" }
-        ]
-      },
-      {
-        ticker: "NSE:RELIANCE", yf: "RELIANCE.NS", name: "Reliance Industries", sector: "Energy / Telecom / Retail",
-        cmp: 1385.0, chg: 1.10, low52: 1210.0, high52: 1608.0, sl: 1290.0, tgt: 1680.0,
-        buyPct: 61, sellPct: 39, bestFit: "Swing / Positional", preset: "swing",
-        top4: [
-          { title: "Jio & Retail EBITDA Growth", val: "+9.7% YoY Profit", status: "BULLISH • Consumer & digital cushion", color: "emerald" },
-          { title: "Valuation & Free Cash Flow", val: "P/B: 1.84x | FCF (+)", status: "BULLISH • Reasonable asset valuation", color: "emerald" },
-          { title: "O2C & Brent Crude Sensitivity", val: "Brent ~$74/bbl", status: "NEUTRAL • Watch Middle East freight", color: "amber" },
-          { title: "Promoter & Institutional Backing", val: "Promoter 50.4% | 0% Pledge", status: "BULLISH • FII/DII 38.4% holding", color: "blue" }
-        ],
-        news: [
-          { title: "Jio IPO roadmap & New Energy Giga-Factory commissioning remain key 2026 catalysts", source: "AGM / Corporate Release", time: "Today" },
-          { title: "Q2 revenue crosses ₹2.58 lakh crore led by steady retail margins", source: "Earnings Release", time: "Recent" },
-          { title: "Quick Commerce investments & O2C freight costs monitored for near-term margin impact", source: "Sector Desk", time: "Recent" }
-        ]
-      },
-      {
-        ticker: "NSE:HDFCBANK", yf: "HDFCBANK.NS", name: "HDFC Bank Ltd", sector: "Private Banking",
-        cmp: 1720.0, chg: 0.75, low52: 1420.0, high52: 1880.0, sl: 1610.0, tgt: 2050.0,
-        buyPct: 63, sellPct: 37, bestFit: "Long-Term & Options", preset: "longterm",
-        top4: [
-          { title: "Price-to-Book & PEG Ratio", val: "P/B: 2.22x | PEG: 0.95", status: "BULLISH • Below historical P/B median", color: "emerald" },
-          { title: "Net Profit Margin & Asset Quality", val: "Net Margin: 18.5%", status: "BULLISH • Best-in-class credit underwriting", color: "emerald" },
-          { title: "FII / DII Institutional Ownership", val: "83.6% Institutional", status: "BULLISH • Top Nifty 50 heavyweight", color: "blue" },
-          { title: "RBI Repo Rate & 10Y G-Sec Yield", val: "Yield < 6.80%", status: "BULLISH • Treasury & NIM tailwind", color: "emerald" }
-        ],
-        news: [
-          { title: "Deposit mobilization outpaces system credit growth as LDR normalizes", source: "RBI / Banking Update", time: "Today" },
-          { title: "MSCI weight expansion continues to attract passive FII inflows", source: "Index Rebalancing", time: "Recent" }
-        ]
-      },
-      {
-        ticker: "NSE:SBIN", yf: "SBIN.NS", name: "State Bank of India", sector: "PSU Banking",
-        cmp: 830.0, chg: 1.42, low52: 710.0, high52: 912.0, sl: 775.0, tgt: 990.0,
-        buyPct: 66, sellPct: 34, bestFit: "Swing & Long-Term", preset: "swing",
-        top4: [
-          { title: "Valuation (P/E & P/B)", val: "P/E: 11.6x | P/B: 1.57x", status: "BULLISH • Deep value PSU leader", color: "emerald" },
-          { title: "Return on Equity (ROE)", val: "ROE: 15.4%", status: "BULLISH • Beats 15% benchmark", color: "emerald" },
-          { title: "PEG Ratio (Growth Value)", val: "PEG: 0.78", status: "BULLISH • Under 1.0x threshold", color: "blue" },
-          { title: "India 10Y G-Sec Yield", val: "Below 6.80%", status: "BULLISH • Boosts PSU treasury gains", color: "emerald" }
-        ],
-        news: [
-          { title: "SBI posts 13.5% net profit margin with steady corporate & retail loan demand", source: "Quarterly Results", time: "Today" },
-          { title: "Low retail crowding (7.1% retail holding) keeps institutional structure strong", source: "NSE Shareholding", time: "Recent" }
-        ]
-      },
-      {
-        ticker: "NSE:IRFC", yf: "IRFC.NS", name: "Indian Railway Finance", sector: "Railway Finance (NBFC)",
-        cmp: 79.96, chg: -1.15, low52: 73.05, high52: 137.17, sl: 73.00, tgt: 105.0,
-        buyPct: 38, sellPct: 62, bestFit: "Watchlist / Swing Only", preset: "neutral",
-        top4: [
-          { title: "1-Year Price vs 52W High", val: "₹79.96 vs ₹137.17 High", status: "BEARISH • Trading near 52W low (₹73.05)", color: "rose" },
-          { title: "Leverage & Interest Coverage", val: "D/E: 7.69x | Int Cov: 1.32x", status: "CAUTION • High NBFC leverage structure", color: "amber" },
-          { title: "Net Margin & Dividend Yield", val: "Margin: 24.5% | Div: 2.63%", status: "BULLISH • Sovereign railway lease backing", color: "emerald" },
-          { title: "Float & Institutional Share", val: "Promoter 82.9% | FII/DII 5.1%", status: "NEUTRAL • Low institutional float", color: "amber" }
-        ],
-        news: [
-          { title: "IRFC volume at 8.28M vs 12.75M 20-day average as stock consolidates near ₹80 support", source: "NSE Bhavcopy", time: "Today" },
-          { title: "Railway CapEx outlay in Union Budget remains key medium-term trigger", source: "Infra Desk", time: "Recent" }
-        ]
-      },
-      {
-        ticker: "NSE:TCS", yf: "TCS.NS", name: "Tata Consultancy Services", sector: "IT Services",
-        cmp: 4150.0, chg: 0.90, low52: 3650.0, high52: 4592.0, sl: 3920.0, tgt: 4650.0,
-        buyPct: 59, sellPct: 41, bestFit: "Long-Term Compounding", preset: "longterm",
-        top4: [
-          { title: "ROE & ROCE Capital Efficiency", val: "ROE > 48% | Zero Debt", status: "BULLISH • Elite cash conversion", color: "emerald" },
-          { title: "USD/INR Exchange Tailwind", val: "Controlled INR Depr.", status: "BULLISH • Expands export EBIT margins", color: "emerald" },
-          { title: "Shareholder Payouts", val: "Special Div + Buybacks", status: "BULLISH • >80% FCF payout track record", color: "blue" },
-          { title: "US Fed Rate & BFSI Spend", val: "US Rate Cut Cycle", status: "BULLISH • Revives North America tech deals", color: "emerald" }
-        ],
-        news: [
-          { title: "AI & Cloud deal TCV pipeline strengthens across BFSI and European clients", source: "IT Sector Update", time: "Today" }
-        ]
-      },
-      {
-        ticker: "NSE:TATAMOTORS", yf: "TATAMOTORS.NS", name: "Tata Motors Ltd", sector: "Automobiles & EV",
-        cmp: 790.0, chg: 2.35, low52: 715.0, high52: 1179.0, sl: 745.0, tgt: 940.0,
-        buyPct: 71, sellPct: 29, bestFit: "Intraday & Swing", preset: "intraday",
-        top4: [
-          { title: "Beta & Intraday ATR Range", val: "High Beta (>1.4) | Wide ATR", status: "BULLISH • Ideal for Intraday & Swing", color: "amber" },
-          { title: "EV S-Curve Penetration", val: ">10% EV Inflection", status: "BULLISH • Domestic EV market leader", color: "emerald" },
-          { title: "Volume vs 20-Day MA", val: "1.8x Average Volume", status: "BULLISH • High F&O liquidity", color: "blue" },
-          { title: "RBI Rate & Commodity Costs", val: "Soft Steel / Aluminum", status: "BULLISH • Supports JLR & PV margins", color: "emerald" }
-        ],
-        news: [
-          { title: "New EV model launches and JLR free cash flow debt reduction drive high F&O activity", source: "Auto Desk", time: "Today" }
-        ]
-      },
-      {
-        ticker: "NSE:LT", yf: "LT.NS", name: "Larsen & Toubro", sector: "Infra & Engineering",
-        cmp: 3620.0, chg: 1.25, low52: 3175.0, high52: 3963.0, sl: 3410.0, tgt: 4180.0,
-        buyPct: 65, sellPct: 35, bestFit: "Swing & Long-Term", preset: "swing",
-        top4: [
-          { title: "Order Book-to-Bill Ratio", val: ">3.1x TTM Revenue", status: "BULLISH • Mega Middle East & domestic wins", color: "emerald" },
-          { title: "Union Budget CapEx Growth", val: ">15% YoY Infra CapEx", status: "BULLISH • Direct policy beneficiary", color: "emerald" },
-          { title: "Working Capital & CCC", val: "Shrinking CCC Days", status: "BULLISH • Improving execution cash flows", color: "blue" },
-          { title: "Institutional Ownership", val: "Zero Promoter Pledge", status: "BULLISH • Core Nifty 50 institution favorite", color: "emerald" }
-        ],
-        news: [
-          { title: "L&T bags mega ₹5,000+ Cr power transmission & hydrocarbon infrastructure orders", source: "NSE Announcements", time: "Today" }
-        ]
-      },
-      {
-        ticker: "NSE:SUNPHARMA", yf: "SUNPHARMA.NS", name: "Sun Pharmaceutical", sector: "Pharma & Specialty R&D",
-        cmp: 1810.0, chg: 0.65, low52: 1480.0, high52: 1960.0, sl: 1710.0, tgt: 2080.0,
-        buyPct: 64, sellPct: 36, bestFit: "Long-Term Defensive", preset: "longterm",
-        top4: [
-          { title: "R&D-to-Sales Intensity", val: "6%–8% R&D Spend", status: "BULLISH • High-margin specialty patent moat", color: "emerald" },
-          { title: "Gross Margin & Pricing Power", val: "Gross Margin > 75%", status: "BULLISH • Resilient against inflation", color: "emerald" },
-          { title: "Low Beta Defensive Cushion", val: "Beta ~0.55 (<0.7)", status: "BULLISH • Protects portfolio in VIX spikes", color: "blue" },
-          { title: "USD/INR Export Advantage", val: "US Specialty Growth", status: "BULLISH • Strong USFDA pipeline", color: "emerald" }
-        ],
-        news: [
-          { title: "Global specialty dermatology & oncology portfolio drives margin expansion", source: "Pharma Beat", time: "Today" }
-        ]
-      },
-      {
-        ticker: "NSE:HAL", yf: "HAL.NS", name: "Hindustan Aeronautics", sector: "Aerospace & Defense",
-        cmp: 4280.0, chg: 1.95, low52: 3350.0, high52: 5674.0, sl: 3950.0, tgt: 5150.0,
-        buyPct: 70, sellPct: 30, bestFit: "Long-Term & Swing", preset: "longterm",
-        top4: [
-          { title: "HHI Consolidation Moat", val: "HHI > 5,000 (Monopoly)", status: "BULLISH • Unassailable defense entry barrier", color: "emerald" },
-          { title: "Order Book & Cash Quality", val: "Order Book > 3.5x | FCF (+)", status: "BULLISH • High advance customer deposits", color: "emerald" },
-          { title: "ROE & ROCE", val: "ROE > 26% | Zero Debt", status: "BULLISH • High incremental ROIC", color: "blue" },
-          { title: "Cash Delivery % (NSE)", val: ">52% Delivery Buying", status: "BULLISH • Genuine institutional accumulation", color: "emerald" }
-        ],
-        news: [
-          { title: "Tejas Mk1A & aero-engine manufacturing ramp-up anchors multi-year revenue visibility", source: "Defense Sector Desk", time: "Today" }
-        ]
-      }
+      { ticker: "NSE:BEL", yf: "BEL.NS", name: "Bharat Electronics", sector: "Defense Electronics", cmp: 310.0, chg: 0.0, low52: 215.0, high52: 340.0, buyPct: 50, sellPct: 50, bestFit: "Long-Term (1–5Y)", liveOk: false },
+      { ticker: "NSE:RELIANCE", yf: "RELIANCE.NS", name: "Reliance Industries", sector: "Energy / Telecom / Retail", cmp: 1385.0, chg: 0.0, low52: 1210.0, high52: 1608.0, buyPct: 50, sellPct: 50, bestFit: "Swing / Positional", liveOk: false },
+      { ticker: "NSE:HDFCBANK", yf: "HDFCBANK.NS", name: "HDFC Bank Ltd", sector: "Private Banking", cmp: 1720.0, chg: 0.0, low52: 1420.0, high52: 1880.0, buyPct: 50, sellPct: 50, bestFit: "Long-Term & Options", liveOk: false },
+      { ticker: "NSE:SBIN", yf: "SBIN.NS", name: "State Bank of India", sector: "PSU Banking", cmp: 830.0, chg: 0.0, low52: 710.0, high52: 912.0, buyPct: 50, sellPct: 50, bestFit: "Swing & Long-Term", liveOk: false },
+      { ticker: "NSE:IRFC", yf: "IRFC.NS", name: "Indian Railway Finance", sector: "Railway Finance (NBFC)", cmp: 79.96, chg: 0.0, low52: 73.05, high52: 137.17, buyPct: 50, sellPct: 50, bestFit: "Watchlist / Swing", liveOk: false },
+      { ticker: "NSE:TCS", yf: "TCS.NS", name: "Tata Consultancy Services", sector: "IT Services", cmp: 4150.0, chg: 0.0, low52: 3650.0, high52: 4592.0, buyPct: 50, sellPct: 50, bestFit: "Long-Term Compounding", liveOk: false },
+      { ticker: "NSE:TATAMOTORS", yf: "TATAMOTORS.NS", name: "Tata Motors Ltd", sector: "Automobiles & EV", cmp: 790.0, chg: 0.0, low52: 715.0, high52: 1179.0, buyPct: 50, sellPct: 50, bestFit: "Intraday & Swing", liveOk: false },
+      { ticker: "NSE:LT", yf: "LT.NS", name: "Larsen & Toubro", sector: "Infra & Engineering", cmp: 3620.0, chg: 0.0, low52: 3175.0, high52: 3963.0, buyPct: 50, sellPct: 50, bestFit: "Swing & Long-Term", liveOk: false },
+      { ticker: "NSE:SUNPHARMA", yf: "SUNPHARMA.NS", name: "Sun Pharmaceutical", sector: "Pharma & Specialty R&D", cmp: 1810.0, chg: 0.0, low52: 1480.0, high52: 1960.0, buyPct: 50, sellPct: 50, bestFit: "Long-Term Defensive", liveOk: false },
+      { ticker: "NSE:HAL", yf: "HAL.NS", name: "Hindustan Aeronautics", sector: "Aerospace & Defense", cmp: 4280.0, chg: 0.0, low52: 3350.0, high52: 5674.0, buyPct: 50, sellPct: 50, bestFit: "Long-Term & Swing", liveOk: false }
     ];
 
-    let activeStock = CURATED_10[0];
+    let activeStock = {
+      ticker: "NSE:BEL",
+      yf: "BEL.NS",
+      name: "Bharat Electronics",
+      sector: "Defense Electronics",
+      cmp: 310.0,
+      chg: 0.0,
+      low52: 215.0,
+      high52: 340.0,
+      sl: 285.0,
+      tgt: 395.0,
+      buyPct: 50,
+      sellPct: 50,
+      liveOk: false,
+      top4: [],
+      news: []
+    };
+
     let activeTab = TABS[0];
     let scores = {};
+    let liveNotes = {};
 
-    function init() {
-      RULES.forEach(r => scores[r.Rule_ID] = 0);
-      loadStockByTicker("NSE:BEL");
-      refreshAll10Stocks();
+    // Multi-proxy CORS fetcher so live Yahoo Finance NSE/BSE data succeeds reliably in browser
+    async function fetchWithFallbackProxies(targetUrl) {
+      const proxies = [
+        (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`,
+        (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+        (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
+      ];
+      for (const makeUrl of proxies) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 7000);
+          const res = await fetch(makeUrl(targetUrl), { signal: controller.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            return await res.json();
+          }
+        } catch (err) {
+          // Try next proxy
+        }
+      }
+      throw new Error("All live market proxies timed out");
     }
 
-    async function fetchYahooQuote(yfSymbol) {
-      // Uses public CORS-enabled query endpoint to fetch live NSE price & intraday range when available
-      const url = `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://query1.finance.yahoo.com/v8/finance/chart/${yfSymbol}?interval=5m&range=1d`)}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("Feed busy");
-      const data = await res.json();
-      const result = data.chart.result[0];
-      const meta = result.meta;
-      const cmp = meta.regularMarketPrice;
-      const prevClose = meta.chartPreviousClose || meta.previousClose || cmp;
-      const dayHigh = meta.regularMarketDayHigh || cmp;
-      const dayLow = meta.regularMarketDayLow || cmp;
-      const rng = Math.max(0.01, dayHigh - dayLow);
-      const buyPct = Math.min(92, Math.max(8, Math.round(((cmp - dayLow) / rng) * 100)));
+    // Fetch 1-year daily candles + live quote + news for ANY NSE/BSE stock
+    async function fetchLiveStockFullData(yfSymbol, cleanQuery) {
+      const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${yfSymbol}?interval=1d&range=1y`;
+      const chartJson = await fetchWithFallbackProxies(chartUrl);
+      const res0 = chartJson.chart.result[0];
+      const meta = res0.meta;
+      const quote = res0.indicators.quote[0];
+
+      const closes = (quote.close || []).filter(v => v !== null && !isNaN(v));
+      const highs = (quote.high || []).filter(v => v !== null && !isNaN(v));
+      const lows = (quote.low || []).filter(v => v !== null && !isNaN(v));
+      const opens = (quote.open || []).filter(v => v !== null && !isNaN(v));
+      const vols = (quote.volume || []).filter(v => v !== null && !isNaN(v));
+
+      const cmp = Number((meta.regularMarketPrice || closes[closes.length - 1]).toFixed(2));
+      const prevClose = Number((meta.chartPreviousClose || meta.previousClose || closes[closes.length - 2] || cmp).toFixed(2));
+      const chg = Number((((cmp - prevClose) / prevClose) * 100).toFixed(2));
+      const high52 = Number((meta.fiftyTwoWeekHigh || Math.max(...highs)).toFixed(2));
+      const low52 = Number((meta.fiftyTwoWeekLow || Math.min(...lows)).toFixed(2));
+
+      // Compute SMA 50 & SMA 200
+      const sma50 = closes.length >= 50
+        ? Number((closes.slice(-50).reduce((a, b) => a + b, 0) / 50).toFixed(2))
+        : cmp;
+      const sma200 = closes.length >= 200
+        ? Number((closes.slice(-200).reduce((a, b) => a + b, 0) / 200).toFixed(2))
+        : sma50;
+
+      // Compute 14-day RSI
+      let rsi14 = 50.0;
+      if (closes.length >= 15) {
+        let gains = 0, losses = 0;
+        for (let i = closes.length - 14; i < closes.length; i++) {
+          const diff = closes[i] - closes[i - 1];
+          if (diff >= 0) gains += diff;
+          else losses -= diff;
+        }
+        const rs = losses === 0 ? 100 : (gains / 14) / (losses / 14);
+        rsi14 = Number((100 - (100 / (1 + rs))).toFixed(1));
+      }
+
+      // Compute 14-day ATR
+      let atr14 = Number((cmp * 0.025).toFixed(2));
+      if (closes.length >= 15 && highs.length >= 15 && lows.length >= 15) {
+        let trSum = 0;
+        for (let i = closes.length - 14; i < closes.length; i++) {
+          const tr = Math.max(
+            highs[i] - lows[i],
+            Math.abs(highs[i] - closes[i - 1]),
+            Math.abs(lows[i] - closes[i - 1])
+          );
+          trSum += tr;
+        }
+        atr14 = Number((trSum / 14).toFixed(2));
+      }
+
+      // Compute 20-day Average Volume & Today Volume
+      const todayVol = vols[vols.length - 1] || 0;
+      const avgVol20 = vols.length >= 20
+        ? Math.round(vols.slice(-20).reduce((a, b) => a + b, 0) / 20)
+        : todayVol;
+
+      // Buying vs Selling Pressure from recent 10 sessions up-volume vs down-volume + intraday range
+      let upVol = 0, dnVol = 0;
+      const lookback = Math.min(10, closes.length);
+      for (let i = closes.length - lookback; i < closes.length; i++) {
+        if (closes[i] >= (opens[i] || closes[i - 1] || closes[i])) upVol += (vols[i] || 1);
+        else dnVol += (vols[i] || 1);
+      }
+      const volRatioBuy = (upVol + dnVol) > 0 ? Math.round((upVol / (upVol + dnVol)) * 100) : 50;
+      const dayHigh = meta.regularMarketDayHigh || highs[highs.length - 1] || cmp;
+      const dayLow = meta.regularMarketDayLow || lows[lows.length - 1] || cmp;
+      const rangePos = Math.round(((cmp - dayLow) / Math.max(0.01, dayHigh - dayLow)) * 100);
+      const buyPct = Math.min(92, Math.max(12, Math.round((volRatioBuy * 0.6) + (rangePos * 0.4))));
+      const sellPct = 100 - buyPct;
+
+      // Classic Pivot Point from previous day
+      const prevH = highs[highs.length - 2] || dayHigh;
+      const prevL = lows[lows.length - 2] || dayLow;
+      const pivot = Number(((prevH + prevL + prevClose) / 3).toFixed(2));
+
+      // Fetch live news headlines for this stock via Yahoo Search API
+      let liveNews = [];
+      try {
+        const newsUrl = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(cleanQuery + " NSE")}&newsCount=5&quotesCount=0`;
+        const newsJson = await fetchWithFallbackProxies(newsUrl);
+        if (newsJson && newsJson.news && newsJson.news.length > 0) {
+          liveNews = newsJson.news.slice(0, 5).map(n => ({
+            title: n.title,
+            source: n.publisher || "Market News",
+            time: n.providerPublishTime ? new Date(n.providerPublishTime * 1000).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "Live",
+            link: n.link || "#"
+          }));
+        }
+      } catch (e) {
+        // Fallback news below if search endpoint unavailable
+      }
+
+      if (liveNews.length === 0) {
+        liveNews = [
+          { title: `${meta.longName || cleanQuery} live price trading at ₹${cmp} (${chg >= 0 ? "+" : ""}${chg}%) on NSE`, source: "NSE Live Feed", time: "Today", link: "#" },
+          { title: `52-Week Range: ₹${low52} – ₹${high52} | 200-Day Moving Average: ₹${sma200}`, source: "Technical Desk", time: "Live", link: "#" }
+        ];
+      }
+
       return {
-        cmp: Number(cmp.toFixed(2)),
-        chg: Number((((cmp - prevClose) / prevClose) * 100).toFixed(2)),
-        high52: meta.fiftyTwoWeekHigh ? Number(meta.fiftyTwoWeekHigh.toFixed(2)) : null,
-        low52: meta.fiftyTwoWeekLow ? Number(meta.fiftyTwoWeekLow.toFixed(2)) : null,
-        buyPct: buyPct,
-        sellPct: 100 - buyPct
+        name: meta.longName || meta.shortName || cleanQuery,
+        cmp, prevClose, chg, high52, low52,
+        sma50, sma200, rsi14, atr14, pivot,
+        todayVol, avgVol20, buyPct, sellPct,
+        news: liveNews
       };
     }
 
-    async function loadStockByTicker(rawTicker) {
-      const clean = rawTicker.trim().toUpper();
-      document.getElementById("tickerInput").value = clean;
-      const found = CURATED_10.find(s => s.ticker === clean || s.ticker.replace("NSE:", "") === clean);
+    function normalizeSymbol(raw) {
+      let s = raw.trim().toUpperCase();
+      s = s.replace(/^NSE:/, "").replace(/^BSE:/, "");
+      if (s.endsWith(".NS") || s.endsWith(".BO")) {
+        return { display: "NSE:" + s.replace(/\.(NS|BO)$/, ""), yf: s, clean: s.replace(/\.(NS|BO)$/, "") };
+      }
+      return { display: "NSE:" + s, yf: s + ".NS", clean: s };
+    }
 
-      if (found) {
-        activeStock = { ...found };
-      } else {
-        const sym = clean.startsWith("NSE:") ? clean.replace("NSE:", "") + ".NS" : (clean.endsWith(".NS") ? clean : clean + ".NS");
+    async function loadStockByTicker(rawInput) {
+      if (!rawInput || !rawInput.trim()) return;
+      const norm = normalizeSymbol(rawInput);
+      document.getElementById("tickerInput").value = norm.display;
+      const btn = document.getElementById("fetchBtn");
+      btn.textContent = "Loading...";
+      btn.disabled = true;
+      document.getElementById("feedTimestamp").textContent = `⏳ Fetching real-time NSE data, candles & news for ${norm.display}...`;
+
+      const presetMatch = CURATED_10.find(x => x.ticker === norm.display);
+
+      try {
+        const live = await fetchLiveStockFullData(norm.yf, norm.clean);
+        const sl = Number(Math.max(1, live.cmp - 2 * live.atr14).toFixed(2));
+        const tgt = Number((live.cmp + 5 * live.atr14).toFixed(2));
+
+        // Build dynamic Top 4 Dominant Indicators for THIS specific stock
+        const pos52 = Math.round(((live.cmp - live.low52) / Math.max(0.01, live.high52 - live.low52)) * 100);
+        const trendBull = live.cmp >= live.sma200;
+        const rsiStatus = live.rsi14 < 35 ? "OVERSOLD BUY ZONE (<35)" : (live.rsi14 > 70 ? "OVERBOUGHT (>70)" : "HEALTHY MOMENTUM (35–70)");
+        const volRatio = live.avgVol20 > 0 ? (live.todayVol / live.avgVol20).toFixed(2) : "1.00";
+
+        const dynamicTop4 = [
+          {
+            title: "200-DMA & 50-DMA Trend",
+            val: `₹${live.sma200} / ₹${live.sma50}`,
+            status: trendBull ? `BULLISH • CMP is ${(((live.cmp - live.sma200)/live.sma200)*100).toFixed(1)}% above 200-DMA` : `BEARISH • Below 200-DMA`,
+            color: trendBull ? "emerald" : "rose"
+          },
+          {
+            title: "14-Day RSI & Classic Pivot",
+            val: `RSI: ${live.rsi14} | Pivot: ₹${live.pivot}`,
+            status: rsiStatus,
+            color: live.rsi14 < 35 ? "emerald" : (live.rsi14 > 70 ? "rose" : "blue")
+          },
+          {
+            title: "52-Week Range Position",
+            val: `${pos52}% of 52W Range`,
+            status: `Low ₹${live.low52} — High ₹${live.high52}`,
+            color: pos52 >= 65 ? "emerald" : (pos52 <= 30 ? "rose" : "amber")
+          },
+          {
+            title: "Volume Surge & ATR Volatility",
+            val: `${volRatio}x 20D Vol | ATR ₹${live.atr14}`,
+            status: Number(volRatio) >= 1.2 ? "HIGH INSTITUTIONAL ACTIVITY" : "NORMAL VOLUME FLOW",
+            color: Number(volRatio) >= 1.2 ? "emerald" : "blue"
+          }
+        ];
+
         activeStock = {
-          ticker: clean.startsWith("NSE:") ? clean : "NSE:" + clean.replace(".NS", ""),
-          yf: sym,
-          name: clean,
-          sector: "NSE Equity",
-          cmp: 500.0, chg: 0.0, low52: 410.0, high52: 610.0, sl: 465.0, tgt: 615.0,
-          buyPct: 55, sellPct: 45, bestFit: "Custom Evaluation", preset: "swing",
+          ticker: norm.display,
+          yf: norm.yf,
+          name: live.name,
+          sector: presetMatch ? presetMatch.sector : "NSE Listed Equity",
+          cmp: live.cmp,
+          chg: live.chg,
+          low52: live.low52,
+          high52: live.high52,
+          sl: sl,
+          tgt: tgt,
+          buyPct: live.buyPct,
+          sellPct: live.sellPct,
+          liveOk: true,
+          top4: dynamicTop4,
+          news: live.news
+        };
+
+        // Update matching entry in CURATED_10 if present
+        if (presetMatch) {
+          presetMatch.cmp = live.cmp;
+          presetMatch.chg = live.chg;
+          presetMatch.low52 = live.low52;
+          presetMatch.high52 = live.high52;
+          presetMatch.buyPct = live.buyPct;
+          presetMatch.sellPct = live.sellPct;
+          presetMatch.liveOk = true;
+        }
+
+        // Auto-score technical & snapshot rules based on REAL live calculations
+        RULES.forEach(r => {
+          scores[r.Rule_ID] = 0;
+          liveNotes[r.Rule_ID] = "Manual check / Qualitative";
+          if (r.Rule_ID === "S001") {
+            scores[r.Rule_ID] = pos52 >= 65 ? 1 : (pos52 <= 30 ? -1 : 0);
+            liveNotes[r.Rule_ID] = `Live 52W position: ${pos52}% (₹${live.low52}–₹${live.high52})`;
+          } else if (r.Rule_ID === "S002") {
+            scores[r.Rule_ID] = Number(volRatio) >= 1.2 ? 1 : (Number(volRatio) < 0.6 ? -1 : 0);
+            liveNotes[r.Rule_ID] = `Today Vol: ${live.todayVol.toLocaleString("en-IN")} (${volRatio}x 20D avg)`;
+          } else if (r.Indicator === "Simple Moving Average (SMA)") {
+            scores[r.Rule_ID] = (live.cmp > live.sma200 && live.sma50 > live.sma200) ? 1 : (live.cmp < live.sma200 ? -1 : 0);
+            liveNotes[r.Rule_ID] = `Live CMP ₹${live.cmp} vs 50-SMA ₹${live.sma50} & 200-SMA ₹${live.sma200}`;
+          } else if (r.Indicator === "RSI") {
+            scores[r.Rule_ID] = live.rsi14 < 35 ? 1 : (live.rsi14 > 70 ? -1 : 0);
+            liveNotes[r.Rule_ID] = `Live 14D RSI = ${live.rsi14}`;
+          } else if (r.Indicator === "Pivot Points (Classic)") {
+            scores[r.Rule_ID] = live.cmp >= live.pivot ? 1 : -1;
+            liveNotes[r.Rule_ID] = `Live CMP ₹${live.cmp} vs Pivot ₹${live.pivot}`;
+          } else if (r.Indicator === "Volume Moving Average") {
+            scores[r.Rule_ID] = Number(volRatio) >= 1.5 ? 1 : 0;
+            liveNotes[r.Rule_ID] = `Volume ratio: ${volRatio}x 20-day MA`;
+          } else if (r.Indicator === "Average True Range (ATR)") {
+            liveNotes[r.Rule_ID] = `14D ATR = ₹${live.atr14} (2x ATR Stop = ₹${sl})`;
+          } else if (r.Indicator === "Support & Resistance") {
+            scores[r.Rule_ID] = live.cmp <= live.low52 * 1.05 ? 1 : (live.cmp >= live.high52 * 0.98 ? -1 : 0);
+            liveNotes[r.Rule_ID] = `52W Floor ₹${live.low52} | Ceiling ₹${live.high52}`;
+          }
+        });
+
+        document.getElementById("feedTimestamp").textContent = `🟢 LIVE SYNCED (${new Date().toLocaleTimeString("en-IN")} IST) • Real-time NSE candles & indicators active for ${norm.display}`;
+      } catch (err) {
+        // Fallback if browser network blocks external proxy
+        const fallbackCmp = presetMatch ? presetMatch.cmp : 500.0;
+        activeStock = {
+          ticker: norm.display,
+          yf: norm.yf,
+          name: presetMatch ? presetMatch.name : norm.clean,
+          sector: presetMatch ? presetMatch.sector : "NSE Equity",
+          cmp: fallbackCmp,
+          chg: presetMatch ? presetMatch.chg : 0.0,
+          low52: presetMatch ? presetMatch.low52 : Number((fallbackCmp * 0.78).toFixed(2)),
+          high52: presetMatch ? presetMatch.high52 : Number((fallbackCmp * 1.18).toFixed(2)),
+          sl: Number((fallbackCmp * 0.93).toFixed(2)),
+          tgt: Number((fallbackCmp * 1.22).toFixed(2)),
+          buyPct: 54,
+          sellPct: 46,
+          liveOk: false,
           top4: [
-            { title: "50-DMA & 200-DMA Trend", val: "Active Monitoring", status: "Toggle SMA/EMA in Tab 09", color: "blue" },
-            { title: "RSI & MACD Momentum", val: "Active Monitoring", status: "Toggle Momentum in Tab 09", color: "amber" },
-            { title: "ROE, ROCE & Debt/Equity", val: "Active Monitoring", status: "Toggle Fundamentals in Tab 08", color: "emerald" },
-            { title: "Forensic & Pledge Check", val: "11 Knock-Out Rules", status: "Verify in Tabs 05 & 11", color: "emerald" }
+            { title: "200-DMA & 50-DMA Trend", val: "Ready for Input", status: "Click Fetch Live or edit CMP", color: "blue" },
+            { title: "14-Day RSI Momentum", val: "Ready for Input", status: "Toggle RSI in Tab 09", color: "amber" },
+            { title: "ROE, ROCE & Debt/Equity", val: "Fundamental Check", status: "Toggle Ratios in Tab 08", color: "emerald" },
+            { title: "Forensic & Pledge Gate", val: "11 Knock-Out Rules", status: "Verify in Tabs 05 & 11", color: "emerald" }
           ],
           news: [
-            { title: `Live search loaded for ${clean}. Click 'Sync Live Prices' or adjust indicators across the 19 tabs below.`, source: "Cockpit Engine", time: "Now" }
+            { title: `Loaded ${norm.display}. If your browser/network blocks public CORS proxies, run 'streamlit run app.py' for direct Python yfinance data.`, source: "System Notice", time: "Now", link: "#" }
           ]
         };
-      }
-
-      // Attempt live price sync
-      try {
-        const live = await fetchYahooQuote(activeStock.yf);
-        activeStock.cmp = live.cmp;
-        activeStock.chg = live.chg;
-        if (live.high52) activeStock.high52 = live.high52;
-        if (live.low52) activeStock.low52 = live.low52;
-        activeStock.buyPct = live.buyPct;
-        activeStock.sellPct = live.sellPct;
-        activeStock.sl = Number((live.cmp * 0.93).toFixed(2));
-        activeStock.tgt = Number((live.cmp * 1.22).toFixed(2));
-        document.getElementById("feedTimestamp").textContent = `🟢 Live Quote Synced: ${new Date().toLocaleTimeString()} • Real-time NSE market data active`;
-      } catch (e) {
-        document.getElementById("feedTimestamp").textContent = `🟡 Loaded Research Snapshot (${new Date().toLocaleTimeString()}) • Edit CMP or click Sync Live Prices anytime`;
+        document.getElementById("feedTimestamp").textContent = `🟡 Offline/Proxy Blocked (${new Date().toLocaleTimeString("en-IN")}) • Enter CMP manually or use Python app.py for direct NSE feed`;
       }
 
       document.getElementById("cmpInput").value = activeStock.cmp;
       document.getElementById("slInput").value = activeStock.sl;
       document.getElementById("tgtInput").value = activeStock.tgt;
 
-      applyPreset(activeStock.preset);
-      renderStockHeaderWidgets();
-      renderWatchlistTable();
+      btn.textContent = "Fetch Live";
+      btn.disabled = false;
+      renderAll();
     }
 
     async function refreshAll10Stocks() {
       for (let i = 0; i < CURATED_10.length; i++) {
         try {
-          const live = await fetchYahooQuote(CURATED_10[i].yf);
+          const live = await fetchLiveStockFullData(CURATED_10[i].yf, CURATED_10[i].ticker.replace("NSE:", ""));
           CURATED_10[i].cmp = live.cmp;
           CURATED_10[i].chg = live.chg;
+          CURATED_10[i].low52 = live.low52;
+          CURATED_10[i].high52 = live.high52;
           CURATED_10[i].buyPct = live.buyPct;
           CURATED_10[i].sellPct = live.sellPct;
+          CURATED_10[i].liveOk = true;
+
+          // Determine dynamic best strategy fit from live indicators
+          if (live.rsi14 > 65 || (live.todayVol > 1.5 * live.avgVol20)) {
+            CURATED_10[i].bestFit = "Intraday & Swing";
+          } else if (live.cmp > live.sma200) {
+            CURATED_10[i].bestFit = "Long-Term & Swing";
+          } else {
+            CURATED_10[i].bestFit = "Watchlist / Pullback";
+          }
+
           if (CURATED_10[i].ticker === activeStock.ticker) {
             activeStock.cmp = live.cmp;
             activeStock.chg = live.chg;
@@ -520,20 +628,21 @@
           }
           renderWatchlistTable();
         } catch (e) {
-          // Keep baseline if API throttled
+          // Continue to next stock
         }
       }
     }
 
     function renderStockHeaderWidgets() {
       const chgSign = activeStock.chg >= 0 ? "+" : "";
-      document.getElementById("buyPressureLabel").textContent = `🟢 LIVE BUYING PRESSURE: ${activeStock.buyPct}% (${activeStock.buyPct >= 55 ? "Buyers Dominating" : "Balanced"})`;
-      document.getElementById("sellPressureLabel").textContent = `🔴 LIVE SELLING PRESSURE: ${activeStock.sellPct}%`;
-      document.getElementById("livePriceSummary").textContent = `${activeStock.ticker} (${activeStock.name}) • CMP: ₹${activeStock.cmp} (${chgSign}${activeStock.chg}%) • 52W: ₹${activeStock.low52} – ₹${activeStock.high52}`;
+      const liveTag = activeStock.liveOk ? "🟢 LIVE" : "🟡 SNAPSHOT";
+      document.getElementById("buyPressureLabel").textContent = `🟢 BUYING PRESSURE: ${activeStock.buyPct}% (${activeStock.buyPct >= 55 ? "Buyers Dominating" : "Balanced"})`;
+      document.getElementById("sellPressureLabel").textContent = `🔴 SELLING PRESSURE: ${activeStock.sellPct}%`;
+      document.getElementById("livePriceSummary").textContent = `${liveTag} • ${activeStock.ticker} (${activeStock.name}) • CMP: ₹${activeStock.cmp.toLocaleString("en-IN")} (${chgSign}${activeStock.chg}%) • 52W: ₹${activeStock.low52} – ₹${activeStock.high52}`;
       document.getElementById("buyPressureBar").style.width = `${activeStock.buyPct}%`;
       document.getElementById("sellPressureBar").style.width = `${activeStock.sellPct}%`;
 
-      document.getElementById("top4Header").textContent = `⭐ Top 4 Dominant Indicators for ${activeStock.ticker} (Visible Directly on Dashboard)`;
+      document.getElementById("top4Header").textContent = `⭐ Top 4 Dominant Live Indicators for ${activeStock.ticker}`;
       const t4Container = document.getElementById("top4Cards");
       t4Container.innerHTML = "";
       activeStock.top4.forEach((item, idx) => {
@@ -552,7 +661,7 @@
       activeStock.news.forEach(n => {
         nContainer.innerHTML += `
           <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
-            <div class="font-semibold text-slate-200 leading-snug">${n.title}</div>
+            <a href="${n.link}" target="_blank" class="font-semibold text-slate-200 hover:text-cyan-300 leading-snug block">${n.title}</a>
             <div class="text-[10px] text-slate-400 mt-1 flex justify-between">
               <span>${n.source}</span>
               <span class="text-cyan-400">${n.time}</span>
@@ -568,9 +677,10 @@
         const isSelected = s.ticker === activeStock.ticker;
         const chgClass = s.chg >= 0 ? "text-emerald-400" : "text-rose-400";
         const chgPrefix = s.chg >= 0 ? "+" : "";
+        const statusDot = s.liveOk ? `<span class="text-emerald-400">●</span>` : `<span class="text-slate-500">○</span>`;
         tbody.innerHTML += `
-          <tr class="${isSelected ? 'bg-blue-950/30' : 'hover:bg-slate-800/40'} transition">
-            <td class="py-2 px-2 font-bold text-white">${s.ticker}</td>
+          <tr class="${isSelected ? 'bg-blue-950/35' : 'hover:bg-slate-800/40'} transition">
+            <td class="py-2 px-2 font-bold text-white">${statusDot} ${s.ticker}</td>
             <td class="py-2 px-2">
               <div class="font-semibold text-slate-200">${s.name}</div>
               <div class="text-[10px] text-slate-400">${s.sector}</div>
@@ -594,27 +704,6 @@
             </td>
           </tr>`;
       });
-    }
-
-    function applyPreset(mode) {
-      RULES.forEach((r, idx) => {
-        if (mode === "neutral") {
-          scores[r.Rule_ID] = 0;
-        } else if (mode === "longterm") {
-          if (r.Knock_Out_Rule.startsWith("YES")) scores[r.Rule_ID] = 1;
-          else if (r.Primary_Strategy === "Long-Term Compounding" && idx % 3 !== 0) scores[r.Rule_ID] = 1;
-          else if (r.Primary_Strategy === "Swing / Positional" && idx % 4 === 0) scores[r.Rule_ID] = 1;
-          else scores[r.Rule_ID] = 0;
-        } else if (mode === "swing") {
-          if (r.Primary_Strategy === "Swing / Positional" && idx % 2 === 0) scores[r.Rule_ID] = 1;
-          else if (r.Primary_Strategy === "Long-Term Compounding" && idx % 4 === 0) scores[r.Rule_ID] = 1;
-          else scores[r.Rule_ID] = 0;
-        } else if (mode === "intraday") {
-          if (r.Primary_Strategy === "Intraday Trading") scores[r.Rule_ID] = 1;
-          else scores[r.Rule_ID] = 0;
-        }
-      });
-      renderAll();
     }
 
     function setScore(ruleId, val) {
@@ -682,6 +771,7 @@
 
       tabRules.forEach(r => {
         const sc = scores[r.Rule_ID];
+        const note = liveNotes[r.Rule_ID] || "Manual check";
         const isKO = r.Knock_Out_Rule.startsWith("YES");
         let borderClass = "border-slate-800";
         if (sc === 1) borderClass = "border-emerald-500/60 bg-emerald-950/10";
@@ -699,8 +789,9 @@
                 ${isKO ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">🚨 KNOCK-OUT RULE</span>` : ""}
               </div>
               <h3 class="text-base font-bold text-white">${r.Indicator}</h3>
+              <div class="text-xs text-cyan-300 font-semibold mt-0.5">⚡ Live Evaluation: ${note}</div>
               <div class="text-xs text-slate-400 mt-1 font-mono bg-slate-950/60 px-2.5 py-1 rounded border border-slate-800/80 inline-block">
-                Formula: <span class="text-cyan-300">${r.Formula_or_Metric}</span> &nbsp;|&nbsp; Benchmark: <span class="text-amber-300">${r.Benchmark}</span>
+                Formula: <span class="text-slate-200">${r.Formula_or_Metric}</span> &nbsp;|&nbsp; Benchmark: <span class="text-amber-300">${r.Benchmark}</span>
               </div>
             </div>
 
@@ -814,12 +905,20 @@
     }
 
     function renderAll() {
+      renderStockHeaderWidgets();
+      renderWatchlistTable();
       renderSidebar();
       renderActiveTab();
       recalculateAll();
     }
 
-    init();
+    // Boot up & auto-refresh every 30 seconds
+    RULES.forEach(r => scores[r.Rule_ID] = 0);
+    loadStockByTicker("NSE:BEL");
+    refreshAll10Stocks();
+    setInterval(() => {
+      loadStockByTicker(activeStock.ticker);
+    }, 30000);
   </script>
 </body>
 </html>
